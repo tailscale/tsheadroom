@@ -424,15 +424,15 @@ The default configuration (what `GET /config` returns out of the box):
   "min_tokens_to_compress": 250,
   "kompress_model": null,
   "savings_profile": null,
-  "headroom_version": "0.28.0"
+  "headroom_version": "0.30.0"
 }
 ```
 
 `headroom_version` is read-only — the headroom-ai version tsheadroom detected on its workers (omitted until the first worker reports ready). It's informational and reflects which knobs the running headroom can actually honor.
 
-The tunable surface below tracks headroom-ai's library `compress()` API, which is intentionally stable: 0.27.0 and 0.28.0 added no new `CompressConfig` knobs, so the fields here are unchanged since 0.26.0 (which introduced `savings_profile`). Newer headroom releases still improve the compression that runs *inside* `compress()` — you get those automatically with no config change. The extra power those releases added (e.g. `force_kompress`, `--protect-tool-results`) lives in headroom's proxy pipeline, which `compress()` does not expose.
+The tunable surface below tracks headroom-ai's library `compress()` API, which is intentionally stable: 0.27.0 through 0.30.0 added no new `CompressConfig` knobs, so the fields here are unchanged since 0.26.0 (which introduced `savings_profile`). The one profile-surface change is that 0.30.0 added the `coding` and `general` presets alongside `agent-90` and `balanced`. Newer headroom releases still improve the compression that runs *inside* `compress()` — you get those automatically with no config change. The extra power those releases added (e.g. `force_kompress`, `--protect-tool-results`) lives in headroom's proxy pipeline, which `compress()` does not expose.
 
-Changes take effect on the next request. Invalid values are rejected with `400` and leave the current configuration untouched (for example, `target_ratio: 5` → `target_ratio must be in (0, 1] or null`; `savings_profile: "fast"` → `savings_profile must be one of agent-90, balanced, or null`). You can also edit the `-config` JSON file directly and restart.
+Changes take effect on the next request. Invalid values are rejected with `400` and leave the current configuration untouched (for example, `target_ratio: 5` → `target_ratio must be in (0, 1] or null`; `savings_profile: "fast"` → `savings_profile must be one of agent-90, balanced, coding, general, or null`). You can also edit the `-config` JSON file directly and restart.
 
 Tunable parameters (these mirror Headroom's `CompressConfig`):
 
@@ -445,7 +445,7 @@ Tunable parameters (these mirror Headroom's `CompressConfig`):
 | `target_ratio` | float \| null | `null` | Keep-ratio for text compression: `null` = model decides (~aggressive), `0.5` = keep 50%. Must be in `(0, 1]`. *(Needs `[ml]`.)* |
 | `min_tokens_to_compress` | int | `250` | Skip messages shorter than this. |
 | `kompress_model` | string \| null | `null` | Override the Kompress model id; `null` = default. |
-| `savings_profile` | string \| null | `null` | Apply a named high-savings preset: `agent-90` (aggressive, tuned for coding agents) or `balanced`. **Overrides the individual knobs above** — if you set both, the profile wins. Requires `headroom-ai >= 0.26.0`; on older versions the field is shown but setting it is rejected with `400`. Note: via the library path it applies only the standard knobs (proxy-only profile settings like forced Kompress don't take effect), so realized savings may be below the profile's headline target. |
+| `savings_profile` | string \| null | `null` | Apply a named high-savings preset: `agent-90` (aggressive, tuned for coding agents), `balanced`, or the workload personas `coding` and `general` (added in `headroom-ai` 0.30.0). **Overrides the individual knobs above** — if you set both, the profile wins. Requires `headroom-ai >= 0.26.0`; on older versions the field is shown but setting it is rejected with `400`. Note: via the library path it applies only the standard knobs (proxy-only profile settings like forced Kompress don't take effect), so realized savings may be below the profile's headline target. |
 
 > **Access**: the `/config` endpoint is gated only by your [tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file): anyone who can reach the device can read and change its configuration. Lock the device down accordingly (see [Security](#security-and-data-handling)).
 
