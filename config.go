@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -45,7 +46,17 @@ type CompressSettings struct {
 // compress() path. Validation rejects anything else so an unknown name can never
 // reach compress() — where it would raise (it's applied before compress()'s own
 // fail-open try) and make the pool recycle the worker on every request.
-var savingsProfiles = map[string]bool{"agent-90": true, "balanced": true}
+//
+// agent-90 and balanced date to 0.26.0; the coding and general workload personas
+// were added in 0.30.0. All four apply cleanly via compress() (the library path
+// sets only the standard CompressConfig knobs each profile carries). Keep this in
+// sync with headroom.agent_savings._PROFILES.
+var savingsProfiles = map[string]bool{
+	"agent-90": true,
+	"balanced": true,
+	"coding":   true,
+	"general":  true,
+}
 
 // defaultSettings mirrors headroom's CompressConfig defaults (compress.py).
 func defaultSettings() CompressSettings {
@@ -75,9 +86,20 @@ func (s CompressSettings) validate() error {
 		return fmt.Errorf("kompress_model must be a non-empty string or null")
 	}
 	if s.SavingsProfile != nil && !savingsProfiles[*s.SavingsProfile] {
-		return fmt.Errorf("savings_profile must be one of agent-90, balanced, or null")
+		return fmt.Errorf("savings_profile must be one of %s, or null", strings.Join(sortedProfiles(), ", "))
 	}
 	return nil
+}
+
+// sortedProfiles returns the accepted savings_profile names in stable order, so
+// the validation error text is deterministic and always matches savingsProfiles.
+func sortedProfiles() []string {
+	names := make([]string, 0, len(savingsProfiles))
+	for name := range savingsProfiles {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 // textEnabled reports whether a knob that drives the ML text compressor

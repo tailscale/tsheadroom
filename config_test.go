@@ -34,6 +34,8 @@ func TestSettings_Validate(t *testing.T) {
 		{"empty kompress_model", func(s *CompressSettings) { e := ""; s.KompressModel = &e }, true},
 		{"savings_profile agent-90", func(s *CompressSettings) { v := "agent-90"; s.SavingsProfile = &v }, false},
 		{"savings_profile balanced", func(s *CompressSettings) { v := "balanced"; s.SavingsProfile = &v }, false},
+		{"savings_profile coding", func(s *CompressSettings) { v := "coding"; s.SavingsProfile = &v }, false},
+		{"savings_profile general", func(s *CompressSettings) { v := "general"; s.SavingsProfile = &v }, false},
 		{"savings_profile unknown", func(s *CompressSettings) { v := "fast"; s.SavingsProfile = &v }, true},
 		{"savings_profile empty", func(s *CompressSettings) { v := ""; s.SavingsProfile = &v }, true},
 	}
