@@ -28,6 +28,15 @@ import (
 // JSON null with real meaning (target_ratio null = "model decides ~15%";
 // kompress_model null = headroom's default model). SavingsProfile is likewise a
 // pointer (null = no profile).
+//
+// Deliberately NOT mirrored: CompressConfig.frozen_message_count (added in
+// headroom 0.32.0). It is not a static policy knob — it's a per-request value
+// ("the message count of the previous request") that a caller managing its own
+// conversation loop passes so compression won't rewrite the already-cached
+// prefix. A single process-global value here would be meaningless (or harmful if
+// nonzero). Setting it correctly requires per-session prior-turn state, i.e. the
+// stateful/delta-worker rework tracked in TODO.md; until then we leave it at
+// headroom's default (0 = no frozen prefix), which is the pre-0.32 behavior.
 type CompressSettings struct {
 	CompressUserMessages   bool     `json:"compress_user_messages"`
 	CompressSystemMessages bool     `json:"compress_system_messages"`
