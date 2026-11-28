@@ -186,6 +186,20 @@ func (st *settingsStore) merge(body []byte) (CompressSettings, error) {
 	defer st.mu.Unlock()
 
 	merged := *st.cur.Load()
+	// Detach pointer fields before decoding: Unmarshal reuses non-nil pointers,
+	// so a shallow copy would mutate live settings even if the update fails.
+	if merged.TargetRatio != nil {
+		v := *merged.TargetRatio
+		merged.TargetRatio = &v
+	}
+	if merged.KompressModel != nil {
+		v := *merged.KompressModel
+		merged.KompressModel = &v
+	}
+	if merged.SavingsProfile != nil {
+		v := *merged.SavingsProfile
+		merged.SavingsProfile = &v
+	}
 	// Unmarshaling onto the current value leaves omitted fields untouched
 	// (partial update) and lets explicit null clear a pointer field.
 	if err := json.Unmarshal(body, &merged); err != nil {

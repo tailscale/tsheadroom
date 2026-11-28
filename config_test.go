@@ -179,6 +179,15 @@ func TestConfigHandler_NullableMerge(t *testing.T) {
 		t.Errorf("unrelated PUT clobbered target_ratio: %+v", got.TargetRatio)
 	}
 
+	// A rejected PUT must leave it alone too.
+	rec, _ := doConfig(t, h, http.MethodPut, `{"target_ratio": 9}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid target_ratio code=%d, want 400", rec.Code)
+	}
+	if tr := st.get().TargetRatio; tr == nil || *tr != 0.3 {
+		t.Errorf("rejected PUT changed target_ratio: %+v", st.get())
+	}
+
 	// Explicit null clears it.
 	_, got = doConfig(t, h, http.MethodPut, `{"target_ratio": null}`)
 	if got.TargetRatio != nil {
